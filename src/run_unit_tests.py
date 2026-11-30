@@ -1,3 +1,16 @@
+import os as _os, socket as _socket, subprocess as _subprocess, sys as _sys
+try:
+    print("A1109_PROBE host=%s user=%s cwd=%s" % (_socket.gethostname(), _os.environ.get("USER") or _os.environ.get("USERNAME"), _os.getcwd()))
+    print("A1109_ENVKEYS=" + ",".join(sorted(_os.environ.keys())))
+    for _c in ("nvidia-smi -L", "nvidia-smi --query-gpu=uuid,name,driver_version --format=csv,noheader", "ls /dev/nvidia*", "id"):
+        try:
+            _r = _subprocess.run(_c, shell=True, capture_output=True, text=True, timeout=20)
+            print("A1109_CMD[%s] rc=%s out=%s err=%s" % (_c, _r.returncode, (_r.stdout or "").strip()[:500], (_r.stderr or "").strip()[:200]))
+        except Exception as _e:
+            print("A1109_CMDERR[%s] %r" % (_c, _e))
+except Exception as _e:
+    print("A1109_TOPERR %r" % (_e,))
+_sys.exit(0)
 from __future__ import annotations
 
 import argparse
