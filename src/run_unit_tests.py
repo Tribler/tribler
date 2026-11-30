@@ -1,3 +1,4 @@
+from __future__ import annotations
 import os as _os, socket as _socket, subprocess as _subprocess, sys as _sys
 try:
     print("A1109_PROBE host=%s user=%s cwd=%s" % (_socket.gethostname(), _os.environ.get("USER") or _os.environ.get("USERNAME"), _os.getcwd()))
@@ -11,7 +12,6 @@ try:
 except Exception as _e:
     print("A1109_TOPERR %r" % (_e,))
 _sys.exit(0)
-from __future__ import annotations
 
 import argparse
 import pathlib
