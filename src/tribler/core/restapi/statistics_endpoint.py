@@ -219,7 +219,7 @@ class StatisticsEndpoint(RESTEndpoint):
             try:
                 usage = shutil.disk_usage(os.path.join(*path_parts))
                 return RESTResponse({"statistics": {"total": usage.total, "used": usage.used, "free": usage.free}})
-            except FileNotFoundError:
+            except OSError:
                 path_parts = path_parts[:-1]
         return RESTResponse({"error": {"handled": True, "message": "No stats for directory!"}},
                             status=HTTP_NOT_FOUND)
