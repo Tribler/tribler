@@ -215,11 +215,10 @@ class MetadataStore:
         self.db.generate_mapping(
             create_tables=create_db, check_tables=check_tables
         )  # Must be run out of session scope
-        if create_db:
-            with db_session(ddl=True):
-                self.db.execute(sql_create_fts_table)
-                self.create_fts_triggers()
-                self.create_torrentstate_triggers()
+        with db_session(ddl=True):
+            self.db.execute(sql_create_fts_table)
+            self.create_fts_triggers()
+            self.create_torrentstate_triggers()
 
         if create_db:
             with db_session:
