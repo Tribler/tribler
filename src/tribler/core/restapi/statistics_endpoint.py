@@ -9,6 +9,7 @@ import ipv8_rust_tunnels
 from aiohttp import web
 from aiohttp_apispec import docs, json_schema
 from ipv8.REST.schema import schema
+from ipv8_rust_tunnels import NotOpenError
 from marshmallow.fields import Integer, String
 
 from tribler.core.restapi.rest_endpoint import HTTP_NOT_FOUND, MAX_REQUEST_SIZE, RESTEndpoint, RESTResponse
@@ -176,12 +177,15 @@ class StatisticsEndpoint(RESTEndpoint):
         Return general statistics of IPv8.
         """
         stats_dict = {}
-        if self.session and self.session.ipv8 and self.session.rust_endpoint:
-            (_, bytes_up, _, bytes_down, _) = self.session.rust_endpoint.get_socket_statistics()
-            stats_dict = {
-                "total_up": bytes_up,
-                "total_down": bytes_down
-            }
+        if self.session and self.session.rust_endpoint:
+            try:
+                _, bytes_up, _, bytes_down, _ = self.session.rust_endpoint.get_socket_statistics()
+                stats_dict = {
+                    "total_up": bytes_up,
+                    "total_down": bytes_down,
+                }
+            except NotOpenError:
+                pass
         return RESTResponse({"ipv8_statistics": stats_dict})
 
     @docs(
