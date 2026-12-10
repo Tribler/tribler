@@ -205,13 +205,15 @@ export default function VideoPlayer() {
                             <span className="font-mono text-accent-foreground translate-y-[1px]">
                                 {metadata.width}×{metadata.height}
                             </span>
-                            <span className="text-accent-foreground">
-                                {metadata.pix_fmt.includes("10")
+                            {metadata?.pix_fmt && (
+                                <span className="text-accent-foreground">
+                                    {metadata.pix_fmt.includes("10")
                                     ? "10-bit"
                                     : metadata.pix_fmt.includes("12")
-                                      ? "12-bit"
-                                      : "8-bit"}
-                            </span>
+                                        ? "12-bit"
+                                        : "8-bit"}
+                                </span>
+                            )}
                             <span className="text-accent-foreground">@{metadata.fps.toFixed(2)}fps</span>
                             <span className="text-accent-foreground">
                                 {metadata.video_codec}
