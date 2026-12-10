@@ -5,9 +5,9 @@ jobs:
     strategy:
       matrix:
         include:
-          - os: macos-15-intel
+          - os: macos-26-intel
             architecture: x64
-          - os: macos-15
+          - os: macos-26
             architecture: arm64
           - os: ubuntu-22.04
             architecture: x64
@@ -223,7 +223,7 @@ jobs:
             mv tribler_${GITHUB_TAG}_all.deb tribler_${GITHUB_TAG}_${{ matrix.architecture }}.deb
 
       - name: Build Executables (MacOS)
-        if: startsWith(matrix.os, 'macos-15')
+        if: startsWith(matrix.os, 'macos-26')
         run: |
           ./build/mac/makedist_macos.sh
 
