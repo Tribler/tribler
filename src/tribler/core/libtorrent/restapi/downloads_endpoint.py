@@ -118,7 +118,12 @@ class DownloadsEndpoint(RESTEndpoint):
             f"/api/downloads/{infohash}/stream/{fileindex}{query}"
         )
 
-        metadata = await to_thread(transcoder.get_metadata, stream_url)
+        try:
+            metadata = await to_thread(transcoder.get_metadata, stream_url)
+        except RuntimeError as e:
+            self._logger.warning("Failed getting metadata for %s/%s: %s", infohash, fileindex, e)
+            return RESTResponse({"error": str(e)}, status=500)
+
         return RESTResponse(metadata.to_json())
 
     async def transcode(self, request: web.Request) -> web.StreamResponse:
