@@ -564,6 +564,18 @@ class TestTorrentInfoEndpoint(TestBase):
         self.assertEqual("torrent_create", response_body_json["name"])
         self.assertIn({"index": 0, "name": str(Path("abc") / "file2.txt"), "size": 6}, response_body_json["files"])
 
+    async def test_get_torrent_info_default_hops(self) -> None:
+        """
+        Test if a request without explicit hops uses the default hops.
+        """
+        self.download_manager.get_metainfo = AsyncMock(return_value=None)
+        request = MockRequest("/api/torrentinfo/uri", "POST", {"uri": f"magnet:?xt=urn:btih:{'01'*20}"})
+
+        response = await self.endpoint.get_torrent_info(request)
+
+        self.assertEqual(500, response.status)
+        self.assertIsNone(self.download_manager.get_metainfo.call_args.kwargs["hops"])
+
     def test_recursive_unicode_empty(self) -> None:
         """
         Test if empty items can be recursively converted to unicode.
