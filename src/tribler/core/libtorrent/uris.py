@@ -56,12 +56,16 @@ async def unshorten(uri: str) -> tuple[str, bool]:
             try:
                 async with await session.get(uri, allow_redirects=False) as response:
                     if response.status in (301, 302, 303, 307, 308):
-                        uri = response.headers.get(LOCATION, uri)
+                        uri_response = response.headers.get(LOCATION, uri)
+                        if URL(uri_response).scheme in ("http", "https"):
+                            uri = uri_response
             except ClientConnectorCertificateError:
                 cert_valid = False
                 async with await session.get(uri, allow_redirects=False, ssl=False) as response:
                     if response.status in (301, 302, 303, 307, 308):
-                        uri = response.headers.get(LOCATION, uri)
+                        uri_response = response.headers.get(LOCATION, uri)
+                        if URL(uri_response).scheme in ("http", "https"):
+                            uri = uri_response
         except Exception as e:
             logger.warning("Error while unshortening a URI: %s: %s", e.__class__.__name__, str(e), exc_info=e)
 
