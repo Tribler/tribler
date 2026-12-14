@@ -611,7 +611,7 @@ class DownloadManager(TaskManager):
                 del self.metainfo_cache[info_hash]
 
     async def _request_torrent_updates(self) -> None:
-        for ltsession in self.ltsessions.values():
+        for ltsession in list(self.ltsessions.values()):
             (await ltsession).post_torrent_updates(0xffffffff)
 
     async def _task_process_alerts(self) -> None:
