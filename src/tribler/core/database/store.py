@@ -600,9 +600,13 @@ class MetadataStore:
             # When querying for mixed channels / torrents lists, channels should have priority over torrents
             sort_expression = "desc(g.size)" if sort_desc else "g.size"
             query = query.sort_by(sort_expression)
-        elif sort_by:
+        elif sort_by is not None and sort_by.lower() in ["infohash", "size", "torrent_date", "tracker_info", "title",
+                                                         "tags", "metadata_type", "public_key", "timestamp", "added_on",
+                                                         "status", "health"]:
+            # Add all allowed sort options that are not deprecated or private here
             sort_expression = raw_sql(f"g.{sort_by} COLLATE NOCASE" + (" DESC" if sort_desc else ""))
             query = query.sort_by(sort_expression)
+        # If we fall through here, we ignore the requested sorting. Probably deprecated or private.
 
         return query
 
