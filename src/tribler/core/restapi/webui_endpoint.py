@@ -2,6 +2,8 @@ from __future__ import annotations
 
 import logging
 import mimetypes
+import os
+import random
 
 from aiohttp import ClientSession, web
 
@@ -39,6 +41,10 @@ class WebUIEndpoint(RESTEndpoint):
                 return RESTResponse(body=await client_response.read(), content_type=client_response.content_type)
         else:
             resource = self.webui_root / "dist" / path
+            if not resource.resolve().is_relative_to((self.webui_root / "dist").resolve()):
+                # At this point we may not be authenticated. Don't just casually start serving random files.
+                # Just in case this is some external attack, we return random data so the attacker has to check it.
+                return RESTResponse(body=os.urandom(random.randint(255, 4096)), content_type="application/octet-stream")
             headers = {}
             if path.endswith(".tsx"):
                 headers["Content-Type"] = "application/javascript"
