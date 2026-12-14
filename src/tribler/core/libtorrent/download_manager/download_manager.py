@@ -563,7 +563,7 @@ class DownloadManager(TaskManager):
                 atp.info_hashes = lt.info_hash_t(atp.info_hashes.v1, lt.sha256_hash(infohash))
             tdef = TorrentDef(atp)
             dcfg = DownloadConfig.from_defaults(self.config)
-            dcfg.set_hops(hops or self.config.get("libtorrent/download_defaults/number_hops"))
+            dcfg.set_hops(self.config.get("libtorrent/download_defaults/number_hops") if hops is None else hops)
             dcfg.set_upload_mode(True)  # Upload mode should prevent libtorrent from creating files
             dcfg.set_auto_managed(False)
             if self.metadata_tmpdir is not None:

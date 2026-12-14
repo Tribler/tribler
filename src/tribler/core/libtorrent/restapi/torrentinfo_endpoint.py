@@ -184,7 +184,7 @@ class TorrentInfoEndpoint(RESTEndpoint):
         """
         params = await request.json()
         hops = params.get("hops")
-        i_hops = None
+        i_hops = -1
         p_uri = params.get("uri")
         skip_check_metainfo = params.get("skipmagnet", False)
         self._logger.info("URI: %s", p_uri)

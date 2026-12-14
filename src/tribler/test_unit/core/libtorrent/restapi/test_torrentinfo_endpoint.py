@@ -566,7 +566,7 @@ class TestTorrentInfoEndpoint(TestBase):
 
     async def test_get_torrent_info_default_hops(self) -> None:
         """
-        Test if a request without explicit hops uses the default hops.
+        Test if a request without explicit hops uses -1 hops (not None or 0!).
         """
         self.download_manager.get_metainfo = AsyncMock(return_value=None)
         request = MockRequest("/api/torrentinfo/uri", "POST", {"uri": f"magnet:?xt=urn:btih:{'01'*20}"})
@@ -574,7 +574,7 @@ class TestTorrentInfoEndpoint(TestBase):
         response = await self.endpoint.get_torrent_info(request)
 
         self.assertEqual(500, response.status)
-        self.assertIsNone(self.download_manager.get_metainfo.call_args.kwargs["hops"])
+        self.assertEqual(-1, self.download_manager.get_metainfo.call_args.kwargs["hops"])
 
     def test_recursive_unicode_empty(self) -> None:
         """
