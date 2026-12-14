@@ -328,3 +328,81 @@ Multiple uses for byte 3460 of page 7294""", ), ("database disk image is malform
 
         with patch("sqlite3.connect", sqlite_connect_mock):
             self.assertTrue(self.metadata_store.fast_integrity_check(False))
+
+    @db_session
+    def test_apply_sort_by_option_asc(self) -> None:
+        """
+        Test if we can sort in ascending order.
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, None, sort_desc=False)
+
+        self.assertIn('ORDER BY "g"."rowid"', out.get_sql())
+        self.assertNotIn("DESC", out.get_sql())
+
+    @db_session
+    def test_apply_sort_by_option_desc(self) -> None:
+        """
+        Test if we can sort in descending order.
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, None, sort_desc=True)
+
+        self.assertIn('ORDER BY "g"."rowid" DESC', out.get_sql())
+
+    @db_session
+    def test_apply_sort_by_option_health(self) -> None:
+        """
+        Test if we can sort by special health (uppercase).
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, "HEALTH", False)
+
+        self.assertIn('ORDER BY "torrentstate"."seeders", "torrentstate"."leechers", "g"."rowid"', out.get_sql())
+
+    @db_session
+    def test_apply_sort_by_option_raw_health(self) -> None:
+        """
+        Test if we can sort by non-special health (lowercase).
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, "health", False)
+
+        self.assertIn('ORDER BY g.health COLLATE NOCASE, "g"."rowid"', out.get_sql())
+
+    @db_session
+    def test_apply_sort_by_option_size(self) -> None:
+        """
+        Test if we can sort by special size.
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, "size", False)
+
+        self.assertIn('ORDER BY "g"."size", "g"."rowid"', out.get_sql())
+
+    @db_session
+    def test_apply_sort_by_option_private(self) -> None:
+        """
+        Test if we ignore sorting by private columns.
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, "id_", False)
+
+        self.assertNotIn("id_", "\n".join(out.get_sql().split("\n")[1:]))
+
+    @db_session
+    def test_apply_sort_by_option_junk(self) -> None:
+        """
+        Test if we ignore sorting by junk columns.
+        """
+        q = self.metadata_store.TorrentMetadata.select(lambda g: True)
+
+        out = self.metadata_store.apply_sort_by_option(q, "(SELECT * FROM ChannelNode)", False)
+
+        self.assertNotIn("(SELECT * FROM ChannelNode)", "\n".join(out.get_sql().split("\n")[1:]))

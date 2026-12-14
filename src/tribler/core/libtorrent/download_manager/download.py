@@ -598,7 +598,7 @@ class Download(TaskManager):
         basename = hexlify(self.tdef.infohash).decode() + ".conf"
         Path(self.download_manager.get_checkpoint_dir()).mkdir(parents=True, exist_ok=True)
         filename = self.download_manager.get_checkpoint_dir() / basename
-        self.config.config["download_defaults"]["name"] = self.tdef.atp.name  # store name (for debugging)
+        self.config.config["download_defaults"]["name"] = self.tdef.atp.name.replace("\r", "")  # store name (for debug)
         try:
             self.config.write(str(filename))
         except OSError as e:

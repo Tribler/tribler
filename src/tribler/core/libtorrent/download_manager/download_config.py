@@ -107,7 +107,7 @@ class DownloadConfig:
         """
         Get a new  parser for Download config files.
         """
-        parser = ConfigParser(default_section="download_defaults")
+        parser = ConfigParser(default_section="download_defaults", interpolation=None)
         parser.read_dict(cast("Mapping[str, Mapping[str, Any]]", DEFAULTS))
         return parser
 

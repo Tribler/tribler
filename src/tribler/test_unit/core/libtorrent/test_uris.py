@@ -157,9 +157,26 @@ class TestURIs(TestBase):
                 __aexit__=AsyncMock(),
                 __aenter__=AsyncMock(return_value=AsyncMock(get=AsyncMock(return_value=AsyncMock(
                     __aexit__=AsyncMock(),
+                    __aenter__=AsyncMock(return_value=Mock(status=301, headers={istr("Location"): "http://other.com/"}))
+                ))))
+        ))}):
+            unshortened, _ = await unshorten(url)
+
+        self.assertEqual("http://other.com/", unshortened)
+
+    async def test_unshorten_redirect_bad(self) -> None:
+        """
+        Test if following URLs that redirect to a nonsense url are ignored.
+        """
+        url = "http://tracker.example.com/"
+
+        with patch.dict(tribler.core.libtorrent.uris.__dict__, {"ClientSession": Mock(return_value=Mock(
+                __aexit__=AsyncMock(),
+                __aenter__=AsyncMock(return_value=AsyncMock(get=AsyncMock(return_value=AsyncMock(
+                    __aexit__=AsyncMock(),
                     __aenter__=AsyncMock(return_value=Mock(status=301, headers={istr("Location"): "test"}))
                 ))))
         ))}):
             unshortened, _ = await unshorten(url)
 
-        self.assertEqual("test", unshortened)
+        self.assertEqual(url, unshortened)

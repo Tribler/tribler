@@ -563,6 +563,21 @@ class TestDownload(TestBase):
         self.assertTrue(download.config.config["download_defaults"]["TEST_CRASH"])
         self.assertEqual("test", download.config.config["download_defaults"]["name"])
 
+    def test_on_save_resume_data_alert_newline_corruption(self) -> None:
+        """
+        Test if carriage returns in torrent names don't corrupt the configuration.
+        """
+        download = Download(FakeTDef(), self.dlmngr, checkpoint_disabled=True,
+                            config=PermissionErrorDownloadConfig(self.create_mock_download_config().config))
+        download.checkpoint_disabled = False
+        download.download_manager = Mock(get_checkpoint_dir=Mock(return_value=Path(__file__).absolute().parent))
+        atp = libtorrent.add_torrent_params()
+        atp.name = "test\rname=best torrent fr fr 100%"
+
+        download.on_save_resume_data_alert(Mock(params=atp))
+
+        self.assertEqual("testname=best torrent fr fr 100%", download.config.config["download_defaults"]["name"])
+
     async def test_get_tracker_status_unicode_decode_error(self) -> None:
         """
         Test if a tracker status is returned when getting trackers leads to a UnicodeDecodeError.
