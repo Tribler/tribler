@@ -1,5 +1,5 @@
 import SimpleTable, {getHeader} from "@/components/ui/simple-table";
-import {useEffect, useMemo, useState} from "react";
+import {useCallback, useEffect, useMemo, useRef, useState} from "react";
 import toast from "react-hot-toast";
 import {triblerService} from "@/services/tribler.service";
 import {isErrorDict} from "@/services/reporting";
@@ -118,6 +118,7 @@ export default function SaveAs(props: SaveAsProps & JSX.IntrinsicAttributes & Di
     const [files, setFiles] = useState<FileTreeItem[]>([]);
     const [torrentSize, setTorrentSize] = useState<number>(0);
     const [dirspaceStatistics, setDirspaceStatistics] = useState<DirspaceStatistics | undefined>(undefined);
+    const autoDownloadStarted = useRef(false);
 
     function OnSelectedFilesChange(row: Row<FileTreeItem>) {
         toggleTree(row.original, !row.original.included);
@@ -238,29 +239,49 @@ export default function SaveAs(props: SaveAsProps & JSX.IntrinsicAttributes & Di
         };
     }, [uri, torrent]);
 
-    function OnDownloadClicked(moveEnabled: boolean) {
-        if (!settings) return;
+    const OnDownloadClicked = useCallback(
+        (moveEnabled: boolean) => {
+            if (!settings) return;
 
-        const completed_dir = moveEnabled ? params.completed_dir : "";
+            const completed_dir = moveEnabled ? params.completed_dir : "";
 
-        if (torrent) {
-            triblerService.startDownloadFromFile(torrent, {...params, completed_dir}).then((response) => {
-                startDownloadCallback(response, t);
-            });
-        } else if (uri) {
-            triblerService.startDownload(uri, {...params, completed_dir}).then((response) => {
-                startDownloadCallback(response, t);
-            });
+            if (torrent) {
+                triblerService.startDownloadFromFile(torrent, {...params, completed_dir}).then((response) => {
+                    startDownloadCallback(response, t);
+                });
+            } else if (uri) {
+                triblerService.startDownload(uri, {...params, completed_dir}).then((response) => {
+                    startDownloadCallback(response, t);
+                });
+            }
+
+            if (props.onOpenChange) {
+                props.onOpenChange(false);
+                navigate("/downloads/all");
+            }
+        },
+        [navigate, params, props.onOpenChange, settings, t, torrent, uri]
+    );
+
+    useEffect(() => {
+        if (!props.open) {
+            autoDownloadStarted.current = false;
+            return;
+        }
+        if (
+            autoDownloadStarted.current ||
+            !props.onOpenChange ||
+            settings === undefined ||
+            settings.libtorrent?.ask_download_settings !== false
+        ) {
+            return;
         }
 
-        if (props.onOpenChange) {
-            props.onOpenChange(false);
-            navigate("/downloads/all");
-        }
-    }
+        autoDownloadStarted.current = true;
+        OnDownloadClicked((settings.libtorrent?.download_defaults.completed_dir ?? "").length > 0);
+    }, [OnDownloadClicked, props.onOpenChange, props.open, settings]);
 
     if (props.open && props.onOpenChange && settings?.libtorrent?.ask_download_settings === false) {
-        OnDownloadClicked((settings?.libtorrent?.download_defaults.completed_dir ?? "").length > 0);
         return <></>;
     }
 
