@@ -253,7 +253,7 @@ class TestAnonymousDownload(TestBase[TriblerTunnelCommunity]):
         socks_port = self.download_manager_downloader.socks_listen_ports[0]
         async with (
             ClientSession(connector=Socks5Connector(("127.0.0.1", socks_port))) as session,
-            session.get(f"http://localhost:{http_port}") as response,
+            session.get(f"http://127.0.0.1:{http_port}") as response,
         ):
             body = await response.text()
 
@@ -273,7 +273,7 @@ class TestAnonymousDownload(TestBase[TriblerTunnelCommunity]):
         socks_port = self.download_manager_downloader.socks_listen_ports[0]
         async with (
             ClientSession(connector=Socks5Connector(("127.0.0.1", socks_port))) as session,
-            session.get(f"http://localhost:{http_port}") as response,
+            session.get(f"http://127.0.0.1:{http_port}") as response,
         ):
             body = await response.text()
 

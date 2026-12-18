@@ -2,8 +2,9 @@ from __future__ import annotations
 
 import logging
 import mimetypes
-from asyncio import get_event_loop, shield, to_thread
+from asyncio import CancelledError, Task, current_task, ensure_future, gather, get_event_loop, shield, to_thread, wait
 from binascii import hexlify, unhexlify
+from collections import defaultdict
 from pathlib import Path
 from typing import TYPE_CHECKING, TypedDict, cast
 
@@ -31,6 +32,7 @@ from tribler.core.restapi.rest_endpoint import (
 )
 
 if TYPE_CHECKING:
+    from collections.abc import Callable
 
     from aiohttp.abc import AbstractStreamWriter, BaseRequest
     from aiohttp.web_request import Request
@@ -77,6 +79,7 @@ class DownloadsEndpoint(RESTEndpoint):
         self.download_manager = download_manager
         self.tunnel_community = tunnel_community
         self.transcoder: TranscodeServer | None = None
+        self.streams: dict[bytes, set[TorrentStreamResponse]] = defaultdict(set)
         self.app.add_routes([
             web.get("", self.get_downloads),
             web.put("", self.add_download),
@@ -142,7 +145,11 @@ class DownloadsEndpoint(RESTEndpoint):
         )
         # The stream endpoint already runs on the mainthread, so getting the
         # metadata needs to run on a separate thread, or we'll deadlock.
-        metadata = await to_thread(transcoder.get_metadata, stream_url)
+        try:
+            metadata = await to_thread(transcoder.get_metadata, stream_url)
+        except RuntimeError as e:
+            self._logger.warning("Failed getting metadata for %s/%s: %s", infohash, fileindex, e)
+            return RESTResponse({"error": str(e)}, status=500)
 
         raw_video = request.query.get("video_codecs", "")
         raw_audio = request.query.get("audio_codecs", "")
@@ -166,6 +173,15 @@ class DownloadsEndpoint(RESTEndpoint):
             return web.HTTPTemporaryRedirect(location=transcoder_url)
         logger.info("Transcoding not needed, redirecting to %s", stream_url)
         return web.HTTPTemporaryRedirect(location=stream_url)
+
+    async def close_transcoder_streams(self, infohash: bytes, fileindex: int | None = None) -> None:
+        """
+        Close any transcode or metadata requests for this download.
+        """
+        if self.transcoder is not None:
+            closed = await to_thread(self.transcoder.close_streams, infohash, fileindex)
+            if closed:
+                self._logger.info("Closed %d transcode session(s) for %s", closed, hexlify(infohash).decode())
 
     @staticmethod
     def return_404(message: str = "this download does not exist") -> RESTResponse:
@@ -602,6 +618,9 @@ class DownloadsEndpoint(RESTEndpoint):
         download = self.download_manager.get_download(infohash)
         if not download:
             return DownloadsEndpoint.return_404()
+
+        await self.close_transcoder_streams(infohash)
+        await gather(*(response.close() for response in list(self.streams.get(infohash, ()))))
 
         try:
             await self.download_manager.remove_download(download, remove_content=parameters["remove_data"])
@@ -1129,21 +1148,32 @@ class DownloadsEndpoint(RESTEndpoint):
         if not 0 <= file_index <= max(download.get_def().get_file_indices()):
             return DownloadsEndpoint.return_404()
 
-        return TorrentStreamResponse(download, file_index)
+        def on_finished(response: TorrentStreamResponse) -> None:
+            streams = self.streams[infohash]
+            streams.discard(response)
+            if not streams:
+                del self.streams[infohash]
+
+        response = TorrentStreamResponse(download, file_index, on_finished=on_finished)
+        self.streams[infohash].add(response)
+        return response
 
 
 class TorrentStreamResponse(StreamResponse):
     """A response object to stream the contents of a download."""
 
-    def __init__(self, download: Download, file_index: int, **kwargs) -> None:
+    def __init__(self, download: Download, file_index: int,
+                 on_finished: Callable[[TorrentStreamResponse], None] | None = None, **kwargs) -> None:
         """
         Create a new TorrentStreamResponse.
         """
         super().__init__(**kwargs)
         self._download = download
         self._file_index = file_index
+        self._on_finished = on_finished
+        self._task: Task | None = None
 
-    async def prepare(self, request: BaseRequest) -> AbstractStreamWriter | None:  # noqa: PLR0915
+    async def prepare(self, request: BaseRequest) -> AbstractStreamWriter | None:  # noqa: PLR0915, C901
         """
         Prepare the response.
         """
@@ -1195,18 +1225,42 @@ class TorrentStreamResponse(StreamResponse):
             writer = await super().prepare(request)
             assert writer is not None
 
-            await reader.seek(start)
-            # Note that the chuck size is the same as the underlying torrent's piece length
-            data = await reader.read()
-            while data:
-                await writer.write(data[:todo])
-                todo -= len(data)
-                if todo <= 0 or len(data) == 0:
-                    break
-                data = await reader.read()
-
-            await writer.drain()
-            await writer.write_eof()
+            self._task = ensure_future(self._transfer(reader, writer, start, todo))
+            try:
+                await self._task
+            except CancelledError:
+                current = current_task()
+                if current is not None and current.cancelling():
+                    raise  # real cancellation, e.g. the client disconnected
+                if request.transport is not None:
+                    request.transport.close()
             return writer
         finally:
             await shield(get_event_loop().run_in_executor(None, reader.close))
+            if self._on_finished is not None:
+                self._on_finished(self)
+
+    @staticmethod
+    async def _transfer(reader: StreamReader, writer: AbstractStreamWriter, start: int, todo: int) -> None:
+        """
+        Copy the requested byte range of the file from the reader to the writer.
+        """
+        await reader.seek(start)
+        # Note that the chunk size is the same as the underlying torrent's piece length
+        data = await reader.read()
+        while data:
+            await writer.write(data[:todo])
+            todo -= len(data)
+            if todo <= 0:
+                break
+            data = await reader.read()
+        await writer.drain()
+        await writer.write_eof()
+
+    async def close(self) -> None:
+        """
+        Stop streaming.
+        """
+        if self._task is not None and not self._task.done():
+            self._task.cancel()
+            await wait({self._task})
