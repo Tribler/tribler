@@ -140,6 +140,18 @@ class TestRSSWatcher(TestBase):
         self.assertEqual("Mon, 20 Nov 1995 19:12:08 -0500", self.watcher.last_modified)
         self.assertIsNone(self.watcher.parse_rss.call_args)
 
+    async def test_check_if_modified_since(self) -> None:
+        """
+        Test if the previous server date is sent back as the same point in time, whatever its timezone.
+        """
+        self.watcher.next_check = 0
+        self.watcher.last_modified = "Sun, 06 Nov 1994 09:49:37 +0100"
+        self.watcher.conditional_get = AsyncMock(side_effect=ClientConnectionError)
+
+        await self.watcher.check()
+
+        self.assertEqual(call(784111777), self.watcher.conditional_get.call_args)
+
     async def test_check_connect_error(self) -> None:
         """
         Test if a check can deal with connection errors to trackers.
