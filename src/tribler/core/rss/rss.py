@@ -3,10 +3,10 @@ from __future__ import annotations
 import contextlib
 import logging
 from asyncio.exceptions import TimeoutError as AsyncTimeoutError
-from email.utils import formatdate, parsedate
+from email.utils import formatdate, mktime_tz, parsedate_tz
 from io import BytesIO
 from ssl import SSLError
-from time import mktime, time
+from time import time
 from typing import TYPE_CHECKING
 from xml.etree import ElementTree as ET
 from xml.etree.ElementTree import ParseError
@@ -107,8 +107,8 @@ class RSSWatcher:
 
         # Try to be kind to the server and perform a conditional HTTP GET.
         # If supported, the server will answer with a HTTP 304 error code when we don't need to do anything.
-        if self.last_modified and (parsed_date := parsedate(self.last_modified)):
-            last_modified_time = mktime(parsed_date)
+        if self.last_modified and (parsed_date := parsedate_tz(self.last_modified)):
+            last_modified_time = mktime_tz(parsed_date)
         else:
             last_modified_time = 0
 
