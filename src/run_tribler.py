@@ -218,6 +218,34 @@ async def mac_event_loop() -> None:
             await asyncio.sleep(0.01)
 
 
+def set_macos_dock_icon_hidden(hidden: bool) -> None:
+    """
+    Hide or show the application's Dock icon on macOS.
+    """
+    if sys.platform != "darwin":
+        return
+    from AppKit import NSApplication, NSApplicationActivationPolicyAccessory, NSApplicationActivationPolicyRegular
+
+    policy = NSApplicationActivationPolicyAccessory if hidden else NSApplicationActivationPolicyRegular
+    NSApplication.sharedApplication().setActivationPolicy_(policy)
+
+
+def register_macos_dock_icon_setting(config: TriblerConfigManager) -> None:
+    """
+    Apply the configured macOS Dock icon visibility and keep it in sync with changes.
+    """
+    if sys.platform != "darwin":
+        return
+    if config.get("hide_dock_icon"):
+        set_macos_dock_icon_hidden(True)
+
+    def update_dock_icon(_option: str, old: object, new: object) -> None:
+        if bool(old) != bool(new):
+            set_macos_dock_icon_hidden(bool(new))
+
+    config.add_trigger("hide_dock_icon", update_dock_icon)
+
+
 def open_webbrowser_tab(url: str) -> None:
     """
     Open a webbrowser tab with the given URL.
@@ -326,6 +354,7 @@ async def main() -> bool:
     try:
         parsed_args = parse_args()
         config = init_config(parsed_args)
+        register_macos_dock_icon_setting(config)
 
         logger.info("Creating session. API port: %d. API key: %s.", config.get("api/http_port"), config.get("api/key"))
         session = Session(config)

@@ -18,6 +18,14 @@ class TestTriblerConfigManager(TestBase):
 
         self.assertEqual(60, config.get("libtorrent/download_defaults/seeding_time"))
 
+    def test_hide_dock_icon_default(self) -> None:
+        """
+        Test if the macOS Dock icon is shown by default.
+        """
+        config = TriblerConfigManager()
+
+        self.assertFalse(config.get("hide_dock_icon"))
+
     def test_get_default_fallback_half_tree(self) -> None:
         """
         Test if ``get`` falls back to the default config values, when part of the path exists.

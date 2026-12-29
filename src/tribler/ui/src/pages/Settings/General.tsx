@@ -1,4 +1,5 @@
 import {PathInput} from "@/components/path-input";
+import {isMac} from "@/lib/utils";
 import {Checkbox} from "@/components/ui/checkbox";
 import {Label} from "@/components/ui/label";
 import {AutoManageSettings, Settings} from "@/models/settings.model";
@@ -560,6 +561,26 @@ export default function General() {
                     }}
                 />
             </div>
+            {isMac() && (
+                <div className="py-2 flex items-center">
+                    <Label htmlFor="hide_dock_icon" className="whitespace-nowrap pr-5">
+                        {t("HideDockIcon")}:
+                    </Label>
+                    <Checkbox
+                        id="hide_dock_icon"
+                        checked={!!settings?.hide_dock_icon}
+                        className="mr-10"
+                        onCheckedChange={(value) => {
+                            if (settings) {
+                                setSettings({
+                                    ...settings,
+                                    hide_dock_icon: !!value,
+                                });
+                            }
+                        }}
+                    />
+                </div>
+            )}
 
             <SaveButton
                 onClick={async () => {
