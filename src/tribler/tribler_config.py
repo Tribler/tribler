@@ -271,6 +271,7 @@ class TriblerConfig(TypedDict):
     api: ApiConfig
     headless: bool
     start_minimized: bool
+    hide_dock_icon: bool
 
     ipv8: IPv8Config
     statistics: bool
@@ -307,6 +308,7 @@ DEFAULT_CONFIG = TriblerConfig(
     ),
     headless=False,
     start_minimized=False,
+    hide_dock_icon=False,
 
     ipv8=ipv8_default_config,
     statistics=False,

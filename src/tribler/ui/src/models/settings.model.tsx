@@ -121,6 +121,7 @@ export interface Settings {
     tray_icon_color: string;
     ui: GuiSettings;
     start_minimized: boolean;
+    hide_dock_icon: boolean;
 }
 
 export interface AutoManageSettings {
