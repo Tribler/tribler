@@ -19,7 +19,7 @@ import {usePrevious} from "@/hooks/usePrevious";
 import {useResizeObserver} from "@/hooks/useResizeObserver";
 import {ContextMenu, ContextMenuTrigger} from "@/components/ui/context-menu";
 import {Button} from "@/components/ui/button";
-import {Bot, XIcon} from "lucide-react";
+import {AlertCircle, ArrowDown, ArrowUp, Bot, Check, Pause, XIcon} from "lucide-react";
 import {EasyTooltip} from "@/components/ui/tooltip";
 
 export const filterAll = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11];
@@ -114,11 +114,26 @@ const downloadColumns: ColumnDef<Download>[] = [
                 progress: Math.floor(progress),
             });
             let color = "text-tribler";
+            let StatusIcon;
 
-            if (row.original.status_code == StatusCode.STOPPED_ON_ERROR) {
-                status = t("DownloadError");
-                progress = 100;
-                color = "text-red-600";
+            switch (row.original.status_code) {
+                case StatusCode.STOPPED_ON_ERROR:
+                    status = t("DownloadError");
+                    progress = 100;
+                    color = "text-red-400";
+                    StatusIcon = AlertCircle;
+                    break;
+                case StatusCode.SEEDING:
+                    color = "text-green-400";
+                    StatusIcon = ArrowUp;
+                    break;
+                case StatusCode.STOPPED:
+                    color = progress >= 100 ? "text-green-400" : "text-gray-400";
+                    StatusIcon = progress >= 100 ? Check : Pause;
+                    break;
+                case StatusCode.DOWNLOADING:
+                    StatusIcon = ArrowDown;
+                    break;
             }
 
             return (
@@ -126,7 +141,8 @@ const downloadColumns: ColumnDef<Download>[] = [
                     <div className="col-start-1 row-start-1">
                         <Progress progress={progress} color={color} />
                     </div>
-                    <div className="text-nowrap px-1 col-start-1 row-start-1 text-black dark:font-mediumnormal text-center align-middle">
+                    <div className="text-nowrap px-1 col-start-1 row-start-1 text-black dark:font-mediumnormal flex items-center justify-center gap-1">
+                        {StatusIcon && <StatusIcon className="size-3 shrink-0" aria-hidden="true" />}
                         {status}
                     </div>
                 </div>
@@ -277,7 +293,7 @@ function Progress({progress, color}: {progress: number; color: string}) {
             canvas.fillStyle = getComputedStyle(canvas.canvas).getPropertyValue("color");
             canvas.fillRect(0, 0, width * (progress / 100), height);
         }
-    }, [progress]);
+    }, [progress, color]);
     return (
         <canvas
             ref={ref}
