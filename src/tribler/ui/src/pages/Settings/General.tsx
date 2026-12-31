@@ -260,65 +260,14 @@ export default function General() {
                             });
                         }
                     }}
-                    id="anonymity_enabled"
+                    id="ask_download_settings"
                 />
                 <label
-                    htmlFor="anonymity_enabled"
+                    htmlFor="ask_download_settings"
                     className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
                     {t("AlwaysAsk")}
                 </label>
             </div>
-            <div className="flex items-center space-x-2 py-2">
-                <Checkbox
-                    checked={!!settings?.libtorrent?.download_defaults?.anonymity_enabled}
-                    onCheckedChange={(value) => {
-                        if (settings) {
-                            setSettings({
-                                ...settings,
-                                libtorrent: {
-                                    ...settings.libtorrent,
-                                    download_defaults: {
-                                        ...settings.libtorrent.download_defaults,
-                                        anonymity_enabled: !!value,
-                                    },
-                                },
-                            });
-                        }
-                    }}
-                    id="anonymity_enabled"
-                />
-                <label
-                    htmlFor="anonymity_enabled"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    {t("DownloadAnon")}
-                </label>
-            </div>
-            <div className="flex items-center space-x-2 py-2">
-                <Checkbox
-                    checked={!!settings?.libtorrent?.download_defaults?.safeseeding_enabled}
-                    onCheckedChange={(value) => {
-                        if (settings) {
-                            setSettings({
-                                ...settings,
-                                libtorrent: {
-                                    ...settings.libtorrent,
-                                    download_defaults: {
-                                        ...settings.libtorrent.download_defaults,
-                                        safeseeding_enabled: !!value,
-                                    },
-                                },
-                            });
-                        }
-                    }}
-                    id="safeseeding_enabled"
-                />
-                <label
-                    htmlFor="safeseeding_enabled"
-                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
-                    {t("SeedAnon")}
-                </label>
-            </div>
-
             <div className="flex items-center space-x-2 py-2">
                 <Checkbox
                     checked={!!settings?.libtorrent?.allow_mmap}

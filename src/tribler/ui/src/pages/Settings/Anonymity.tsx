@@ -1,5 +1,6 @@
 import SaveButton from "./SaveButton";
 import toast from "react-hot-toast";
+import {Checkbox} from "@/components/ui/checkbox";
 import {Slider} from "@/components/ui/slider";
 import {Settings} from "@/models/settings.model";
 import {triblerService} from "@/services/tribler.service";
@@ -40,16 +41,59 @@ export default function Anonimity() {
 
     return (
         <div className="p-6 w-full max-w-[700px]">
+            <div className="py-2 font-semibold">{t("DefaultDownloadSettings")}</div>
+            <div className="flex items-center space-x-2 py-2">
+                <Checkbox
+                    checked={!!settings?.libtorrent?.download_defaults?.anonymity_enabled}
+                    onCheckedChange={(value) => {
+                        if (settings) {
+                            setSettings({
+                                ...settings,
+                                libtorrent: {
+                                    ...settings.libtorrent,
+                                    download_defaults: {
+                                        ...settings.libtorrent.download_defaults,
+                                        anonymity_enabled: !!value,
+                                    },
+                                },
+                            });
+                        }
+                    }}
+                    id="anonymity_enabled"
+                />
+                <label
+                    htmlFor="anonymity_enabled"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    {t("DownloadAnon")}
+                </label>
+            </div>
+            <div className="flex items-center space-x-2 py-2">
+                <Checkbox
+                    checked={!!settings?.libtorrent?.download_defaults?.safeseeding_enabled}
+                    onCheckedChange={(value) => {
+                        if (settings) {
+                            setSettings({
+                                ...settings,
+                                libtorrent: {
+                                    ...settings.libtorrent,
+                                    download_defaults: {
+                                        ...settings.libtorrent.download_defaults,
+                                        safeseeding_enabled: !!value,
+                                    },
+                                },
+                            });
+                        }
+                    }}
+                    id="safeseeding_enabled"
+                />
+                <label
+                    htmlFor="safeseeding_enabled"
+                    className="text-sm font-medium leading-none peer-disabled:cursor-not-allowed peer-disabled:opacity-70">
+                    {t("SeedAnon")}
+                </label>
+            </div>
+            <div className="mt-4 border-t pt-4 pb-2 font-semibold">{t("Hops")}</div>
             <p>{t("HopInfo")}</p>
-            <br />
-            <p>
-                {t("ForMoreInfoRead")}{" "}
-                <a href="https://www.tribler.org/anonymity.html" className="font-semibold">
-                    https://www.tribler.org/anonymity.html
-                </a>
-                .
-            </p>
-            <br />
             <div className="flex items-center py-4">
                 <div className="whitespace-pre-line text-xs text-center px-2">{t("MinHops")}</div>
                 <Slider
@@ -79,7 +123,15 @@ export default function Anonimity() {
                     {hopsToString(settings?.libtorrent?.download_defaults?.number_hops)}
                 </span>
             </div>
-            <br />
+            <div className="py-4">
+                <p>
+                    {t("ForMoreInfoRead")}{" "}
+                    <a href="https://www.tribler.org/anonymity.html" className="font-semibold">
+                        https://www.tribler.org/anonymity.html
+                    </a>
+                    .
+                </p>
+            </div>
             <SaveButton
                 onClick={async () => {
                     if (settings) {
