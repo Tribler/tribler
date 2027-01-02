@@ -304,6 +304,30 @@ class TestDownload(TestBase):
         self.assertFalse(download.config.get_share_mode())
         self.assertEqual(call(False), download.handle.set_share_mode.call_args)
 
+    def test_set_auto_managed_without_handle(self) -> None:
+        """
+        Test if auto-managed can be updated without a valid torrent handle.
+        """
+        download = Download(FakeTDef(), self.dlmngr, checkpoint_disabled=True,
+                            config=self.create_mock_download_config())
+
+        download.set_auto_managed(True)
+
+        self.assertTrue(download.config.get_auto_managed())
+
+    def test_set_auto_managed_with_handle(self) -> None:
+        """
+        Test if auto-managed is persisted and forwarded to a valid torrent handle.
+        """
+        download = Download(FakeTDef(), self.dlmngr, checkpoint_disabled=True,
+                            config=self.create_mock_download_config())
+        download.handle = Mock(is_valid=Mock(return_value=True))
+
+        download.set_auto_managed(True)
+
+        self.assertTrue(download.config.get_auto_managed())
+        self.assertEqual(call(True), download.handle.auto_managed.call_args)
+
     def test_get_num_connected_seeds_peers_no_handle(self) -> None:
         """
         Test if connected peers and seeds are 0 if there is no handle.

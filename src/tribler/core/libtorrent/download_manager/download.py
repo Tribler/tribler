@@ -1369,10 +1369,12 @@ class Download(TaskManager):
         """
         return handle.queue_position()
 
-    @require_handle
-    def set_auto_managed(self, handle: lt.torrent_handle, value: bool) -> None:
+    def set_auto_managed(self, value: bool) -> None:
         """
         Set the auto managed flag.
+
+        Persist the setting even if the torrent does not currently have a valid handle.
         """
-        handle.auto_managed(value)
         self.config.set_auto_managed(value)
+        if self.handle and self.handle.is_valid():
+            self.handle.auto_managed(value)

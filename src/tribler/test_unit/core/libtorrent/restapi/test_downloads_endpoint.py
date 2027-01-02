@@ -736,6 +736,24 @@ class TestDownloadsEndpoint(TestBase):
         self.assertFalse(response_body_json["modified"])
         self.assertEqual("01" * 20, response_body_json["infohash"])
 
+    async def test_update_download_auto_managed(self) -> None:
+        """
+        Test if a download's auto-managed flag is updated.
+        """
+        download = self.create_mock_download()
+        download.set_auto_managed = Mock()
+        self.download_manager.get_download = Mock(return_value=download)
+        request = MockRequest("/api/downloads/" + "01" * 20, "PATCH", {"auto_managed": True},
+                              {"infohash": "01" * 20})
+
+        response = await self.endpoint.update_download(request)
+        response_body_json = await response_to_json(response)
+
+        self.assertEqual(200, response.status)
+        self.assertTrue(response_body_json["modified"])
+        self.assertEqual("01" * 20, response_body_json["infohash"])
+        download.set_auto_managed.assert_called_once_with(True)
+
     async def test_update_download_nothing(self) -> None:
         """
         Test if a download can be updated with nothing.
